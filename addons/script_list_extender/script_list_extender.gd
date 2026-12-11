@@ -7,7 +7,7 @@ var dropdown_action:DropdownAction
 var autoload_list:Array[String]
 
 var script_editor:ScriptEditor: get = get_script_editor
-var scripts_container:BoxContainer: get = get_scripts_container
+var document_list:BoxContainer: get = get_document_list
 var script_list:ItemList: get = get_script_list
 
 var my_plugin_action_container:Container: get = get_my_plugin_action_container
@@ -39,11 +39,11 @@ func _enter_tree() -> void:
 	update_autoload()
 	
 	
-	scripts_container.add_child(my_plugin_action_container)
-	scripts_container.move_child(my_plugin_action_container, 1)
+	document_list.add_child(my_plugin_action_container)
+	document_list.move_child(my_plugin_action_container, 1)
 	
 	
-	var menu_buttons_parent:Container = scripts_container.get_parent().get_parent().get_parent().find_child("*HBoxContainer*", false, false)
+	var menu_buttons_parent:Container = document_list.get_parent().get_parent().get_parent().find_child("*HBoxContainer*", false, false)
 	var menu_button_list:Array[MenuButton]
 	menu_button_list.assign(menu_buttons_parent.find_children("*MenuButton*", "MenuButton", true, false) )
 	dropdown_action = DropdownAction.new(menu_button_list)
@@ -144,25 +144,12 @@ func _on_filter_button_toggled(toggled_on: bool, button:Button) -> void:
 
 
 func update_with_reload_by_engine() -> void:
-	var size := scripts_container.size## 必須がついていないのは hide時にちかちかしないように仮の見た目を複製そて置く。のやつ
-	var tmp := scripts_container.duplicate(0)
-	scripts_container.hide()# 必須
-	
-	
-	tmp.custom_minimum_size = size
-	tmp.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-	tmp.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	scripts_container.get_parent().add_child(tmp)
-	scripts_container.get_parent().move_child(tmp, 0)
-	
+	document_list.hide()
 	##なぜ2frameなのかは分からない
 	await get_tree().process_frame## 必須
 	await get_tree().process_frame## 必須
-	
-	scripts_container.get_parent().remove_child(tmp)
-	tmp.queue_free()
-	
-	scripts_container.show()## 必須
+	EditorInterface.get_resource_filesystem().filesystem_changed.emit()
+	document_list.show()## 必須
 	update()## 必須
 
 
@@ -286,6 +273,9 @@ func _on_script_list_menu_visibility_changed():
 	if not script_list_menu.visible:
 		return
 	
+	await get_tree().process_frame##4.8だといる　なぜかは不明
+	await get_tree().process_frame##4.8だといる　なぜかは不明
+	
 	var selected:int = script_list.get_selected_items()[0]
 	if script_list.get_item_icon(selected) != get_editor_icon(&"PackedScene"):
 		return
@@ -331,15 +321,15 @@ func get_script_editor() -> ScriptEditor:
 		script_editor = EditorInterface.get_script_editor()
 	return script_editor
 
-func get_scripts_container() -> BoxContainer:
-	if not scripts_container:
+func get_document_list() -> BoxContainer:
+	if not document_list:
 		var filter_scripts:LineEdit
 		for i:LineEdit in script_editor.find_children("*LineEdit*", "LineEdit", true, false):
-			if i.placeholder_text == "Filter Scripts":
+			if i.placeholder_text == "Filter Documents":
 				filter_scripts = i
 				break
-		scripts_container = filter_scripts.get_parent()
-	return scripts_container
+		document_list = filter_scripts.get_parent()
+	return document_list
 
 func get_script_list() -> ItemList:
 	if not script_list:
@@ -379,7 +369,7 @@ func get_my_plugin_action_container() -> HBoxContainer:
 
 func get_script_list_menu() -> PopupMenu:
 	if not script_list_menu:
-		script_list_menu = EditorInterface.get_script_editor().find_children("*PopupMenu*", "PopupMenu", false, false)[0]
+		script_list_menu = document_list.find_children("*PopupMenu*", "PopupMenu", false, false)[0]
 	return script_list_menu
 
 

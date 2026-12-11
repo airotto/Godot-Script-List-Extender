@@ -51,7 +51,7 @@ func get_scripts(dir:EditorFileSystemDirectory) -> PackedStringArray:
 	
 	for i in dir.get_file_count():
 		var path := dir.get_file_path(i)
-		if path.get_extension() == "gd":
+		if ResourceLoader.get_resource_type(path) == "Script":
 			result.append(path)
 	
 	for i in dir.get_subdir_count():
